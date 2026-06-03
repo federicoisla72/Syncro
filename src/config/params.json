@@ -1,0 +1,134 @@
+{
+  "system": {
+    "city": "Buenos Aires (CABA)",
+    "updateIntervalMs": 2000,
+    "logMaxLines": 50,
+    "timezone": "America/Argentina/Buenos_Aires"
+  },
+
+  "iot": {
+    "totalSensors": 142,
+    "sensorTypes": ["Lazo magnético", "Cámara PTZ", "Radar Doppler", "Sensor IR", "Loop piezo"],
+    "streets": [
+      "Av. Corrientes", "Av. 9 de Julio", "Av. Rivadavia", "Av. Santa Fe",
+      "Calle Florida", "Av. Callao", "Av. de Mayo", "Av. del Libertador",
+      "Av. Independencia", "Av. Juan B. Justo"
+    ],
+    "zones": [
+      { "name": "Palermo",     "baseLoad": 68 },
+      { "name": "San Telmo",   "baseLoad": 42 },
+      { "name": "La Boca",     "baseLoad": 55 },
+      { "name": "Microcentro", "baseLoad": 82 },
+      { "name": "Recoleta",    "baseLoad": 47 },
+      { "name": "Belgrano",    "baseLoad": 61 },
+      { "name": "Once",        "baseLoad": 75 },
+      { "name": "Palermo Soho","baseLoad": 59 },
+      { "name": "Barracas",    "baseLoad": 38 }
+    ],
+    "vehiclesPerMinBase": 1800,
+    "vehiclesPerMinVariance": 400,
+    "latencyMsMin": 35,
+    "latencyMsMax": 85,
+    "errorRate": 0.04,
+    "warnRate": 0.08
+  },
+
+  "ai": {
+    "modelType": "DQN + LSTM",
+    "datasetRecords": 2300000,
+    "datasetSource": "BA Data Open (2020–2025)",
+    "inputFeatures": ["flujo", "velocidad", "hora", "clima", "eventos", "dia_semana", "tipo_via"],
+    "trainSplit": 0.70,
+    "valSplit": 0.15,
+    "testSplit": 0.15,
+    "normalization": "MinMaxScaler por hora y zona",
+    "initialAccuracy": 91,
+    "initialMSE": 0.038,
+    "initialEpisodes": 4200,
+    "initialReward": 0.74,
+    "accuracyVariance": 2,
+    "rewardVariance": 0.1,
+    "learningRate": 0.001,
+    "gamma": 0.95,
+    "epsilon": 0.1,
+    "batchSize": 64,
+    "greenExtensionSeconds": [10, 15, 20, 30],
+    "congestionThreshold": 75
+  },
+
+  "bi": {
+    "avgWaitTimeSeconds": 134,
+    "congestionReduction": 23,
+    "accidentReduction": 18,
+    "co2SavedTons": 12,
+    "historicalHourlyBase": [12,8,6,5,7,14,38,72,85,80,65,60,58,55,62,70,85,95,88,72,55,40,28,18],
+    "todayVariancePct": 0.15
+  },
+
+  "events": {
+    "normal": {
+      "label": "Normal",
+      "congestionIndex": 32,
+      "criticalIntersections": 2,
+      "protocol": "Estándar",
+      "loadMultiplier": 0.6,
+      "affectedRadius": "N/A",
+      "estimatedDurationMin": 0
+    },
+    "boca": {
+      "label": "Partido Boca — La Bombonera",
+      "congestionIndex": 87,
+      "criticalIntersections": 11,
+      "protocol": "Estadio activo",
+      "loadMultiplier": 1.8,
+      "affectedRadius": "2km",
+      "estimatedDurationMin": 180,
+      "affectedZones": ["La Boca", "San Telmo", "Barracas"],
+      "alternativeRoutes": ["Av. Almirante Brown", "Av. Patricios", "Av. Regimiento de Patricios"]
+    },
+    "flood": {
+      "label": "Inundación zona sur",
+      "congestionIndex": 74,
+      "criticalIntersections": 8,
+      "protocol": "Emergencia hídrica",
+      "loadMultiplier": 1.5,
+      "affectedRadius": "Zona sur completa",
+      "estimatedDurationMin": 240,
+      "affectedZones": ["La Boca", "Barracas"],
+      "alternativeRoutes": ["Av. Montes de Oca", "Vélez Sársfield", "Av. Caseros"]
+    },
+    "marcha": {
+      "label": "Manifestación 9 de Julio",
+      "congestionIndex": 91,
+      "criticalIntersections": 15,
+      "protocol": "Corte programado",
+      "loadMultiplier": 2.0,
+      "affectedRadius": "Corrientes — Independencia",
+      "estimatedDurationMin": 180,
+      "affectedZones": ["Microcentro", "San Telmo"],
+      "alternativeRoutes": ["Av. Callao", "Av. Cerrito", "Av. Libertad"]
+    },
+    "pico": {
+      "label": "Hora pico — viernes 18hs",
+      "congestionIndex": 78,
+      "criticalIntersections": 9,
+      "protocol": "Pico horario",
+      "loadMultiplier": 1.6,
+      "affectedRadius": "Toda la ciudad",
+      "estimatedDurationMin": 85,
+      "affectedZones": ["Microcentro", "Palermo", "Once", "Belgrano"],
+      "alternativeRoutes": ["Av. del Libertador", "Autopista 25 de Mayo", "Av. General Paz"]
+    }
+  },
+
+  "rerouting": {
+    "gridRows": 6,
+    "gridCols": 8,
+    "algorithms": ["dijkstra", "astar"],
+    "defaultAlgorithm": "dijkstra",
+    "animationStepMs": 900,
+    "congestionThresholdPct": 75,
+    "greenWaveExtensionSec": 15,
+    "maxAlternativeRoutes": 3
+  }
+}

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Syncro — CABA Traffic Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">
+        <div class="logo-icon"><i class="fas fa-traffic-light"></i></div>
+        <div>
+          <div class="logo-name">Syncro</div>
+          <div class="logo-sub">v1.0 · CABA</div>
+        </div>
+      </div>
+      <div class="ws-status" id="ws-status" title="Estado WebSocket">
+        <span class="ws-dot" id="ws-dot"></span>
+        <span id="ws-label">Conectando...</span>
+      </div>
+    </div>
+
+    <nav class="nav-menu">
+      <button class="nav-item active" data-section="iot" onclick="showSection('iot',this)">
+        <i class="fas fa-satellite-dish"></i><span>IoT / Sensores</span>
+      </button>
+      <button class="nav-item" data-section="ai" onclick="showSection('ai',this)">
+        <i class="fas fa-brain"></i><span>Motor IA</span>
+      </button>
+      <button class="nav-item" data-section="bi" onclick="showSection('bi',this)">
+        <i class="fas fa-chart-area"></i><span>BI / Análisis</span>
+      </button>
+      <button class="nav-item nav-highlight" data-section="events" onclick="showSection('events',this)">
+        <i class="fas fa-bolt"></i><span>Eventos críticos</span>
+        <span class="nav-badge" id="event-badge" style="display:none">!</span>
+      </button>
+      <button class="nav-item nav-highlight" data-section="reroute" onclick="showSection('reroute',this)">
+        <i class="fas fa-route"></i><span>Rerouteo dinámico</span>
+      </button>
+      <div class="nav-divider"></div>
+      <button class="nav-item" data-section="config" onclick="showSection('config',this)">
+        <i class="fas fa-sliders"></i><span>Configuración</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="footer-info">Grupo 5 · UADE · Tendencias Tecnológicas</div>
+      <div class="footer-clock" id="clock"></div>
+    </div>
+  </aside>
+
+  <main class="main-content" id="main">
+
+    <!-- IOT -->
+    <section class="section active" id="sec-iot">
+      <div class="section-header">
+        <h1>IoT / Sensores en tiempo real</h1>
+        <div class="header-actions">
+          <button class="btn-outline" onclick="clearLog('iot-log')"><i class="fas fa-trash"></i> Limpiar log</button>
+          <div class="live-badge"><span class="live-dot"></span> En vivo</div>
+        </div>
+      </div>
+      <div class="metrics-grid" id="iot-metrics">
+        <div class="metric-card"><div class="mc-label">Sensores activos</div><div class="mc-val green" id="m-sensors">—</div></div>
+        <div class="metric-card"><div class="mc-label">Vehículos / min</div><div class="mc-val" id="m-vph">—</div></div>
+        <div class="metric-card"><div class="mc-label">Alertas activas</div><div class="mc-val amber" id="m-alerts">—</div></div>
+        <div class="metric-card"><div class="mc-label">Latencia promedio</div><div class="mc-val" id="m-lat">—</div></div>
+        <div class="metric-card"><div class="mc-label">Errores detectados</div><div class="mc-val red" id="m-errs">0</div></div>
+        <div class="metric-card"><div class="mc-label">Uptime sistema</div><div class="mc-val green" id="m-uptime">100%</div></div>
+      </div>
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-title"><i class="fas fa-stream"></i> Feed de sensores</div>
+          <div class="log-box" id="iot-log"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title"><i class="fas fa-map-marker-alt"></i> Estado por zona</div>
+          <div id="zone-rows"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI -->
+    <section class="section" id="sec-ai">
+      <div class="section-header">
+        <h1>Motor de Inteligencia Artificial</h1>
+        <div class="live-badge"><span class="live-dot"></span> En vivo</div>
+      </div>
+      <div class="metrics-grid">
+        <div class="metric-card"><div class="mc-label">Accuracy</div><div class="mc-val green" id="m-acc">—</div></div>
+        <div class="metric-card"><div class="mc-label">MSE predicción</div><div class="mc-val" id="m-mse">—</div></div>
+        <div class="metric-card"><div class="mc-label">Episodios RL</div><div class="mc-val" id="m-ep">—</div></div>
+        <div class="metric-card"><div class="mc-label">Reward promedio</div><div class="mc-val green" id="m-rw">—</div></div>
+        <div class="metric-card"><div class="mc-label">Learning rate</div><div class="mc-val" id="m-lr">—</div></div>
+        <div class="metric-card"><div class="mc-label">Epsilon (ε)</div><div class="mc-val" id="m-eps">—</div></div>
+      </div>
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-title"><i class="fas fa-cogs"></i> Pipeline de entrenamiento</div>
+          <div class="pipeline" id="ai-pipeline"></div>
+          <div class="panel-title" style="margin-top:1.5rem"><i class="fas fa-database"></i> Dataset</div>
+          <div id="ai-dataset-info"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title"><i class="fas fa-robot"></i> Decisiones del agente</div>
+          <div class="log-box" id="ai-log"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BI -->
+    <section class="section" id="sec-bi">
+      <div class="section-header">
+        <h1>Business Intelligence</h1>
+        <div class="live-badge"><span class="live-dot"></span> En vivo</div>
+      </div>
+      <div class="metrics-grid">
+        <div class="metric-card"><div class="mc-label">Tiempo espera prom.</div><div class="mc-val" id="bi-wait">—</div></div>
+        <div class="metric-card"><div class="mc-label">Reducción congestión</div><div class="mc-val green" id="bi-cong">—</div></div>
+        <div class="metric-card"><div class="mc-label">Reducción accidentes</div><div class="mc-val green" id="bi-acc">—</div></div>
+        <div class="metric-card"><div class="mc-label">CO₂ evitado</div><div class="mc-val green" id="bi-co2">—</div></div>
+      </div>
+      <div class="panel" style="margin-bottom:1rem">
+        <div class="panel-title"><i class="fas fa-chart-line"></i> Volumen vehicular por hora — hoy vs histórico</div>
+        <div style="position:relative;height:220px;margin-top:0.5rem">
+          <canvas id="bi-chart"></canvas>
+        </div>
+        <div class="chart-legend">
+          <span><span class="legend-sq" style="background:#60a5fa"></span> Hoy</span>
+          <span><span class="legend-sq" style="background:#888;opacity:.5"></span> Promedio histórico</span>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title"><i class="fas fa-microscope"></i> Análisis: descriptivo / predictivo / causal</div>
+        <div id="bi-analysis-rows"></div>
+      </div>
+    </section>
+
+    <!-- EVENTS -->
+    <section class="section" id="sec-events">
+      <div class="section-header">
+        <h1>Simulador de eventos críticos</h1>
+        <div class="header-actions">
+          <button class="btn-outline" onclick="triggerEvent('normal')"><i class="fas fa-undo"></i> Restablecer normal</button>
+        </div>
+      </div>
+      <div class="event-selector" id="event-btns"></div>
+      <div class="metrics-grid">
+        <div class="metric-card"><div class="mc-label">Índice congestión</div><div class="mc-val" id="ev-cong">—</div></div>
+        <div class="metric-card"><div class="mc-label">Intersecciones críticas</div><div class="mc-val red" id="ev-crit">—</div></div>
+        <div class="metric-card"><div class="mc-label">Protocolo activo</div><div class="mc-val amber" id="ev-proto">—</div></div>
+        <div class="metric-card"><div class="mc-label">Radio afectado</div><div class="mc-val" id="ev-radius">—</div></div>
+        <div class="metric-card"><div class="mc-label">Duración estimada</div><div class="mc-val" id="ev-dur">—</div></div>
+        <div class="metric-card"><div class="mc-label">Rutas alternativas</div><div class="mc-val green" id="ev-alt">—</div></div>
+      </div>
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-title"><i class="fas fa-map"></i> Mapa de calor — CABA</div>
+          <canvas id="event-canvas" style="width:100%;border-radius:8px;border:1px solid var(--border)"></canvas>
+          <div id="event-zone-legend" style="margin-top:0.75rem;display:flex;gap:12px;font-size:11px;color:var(--text-muted)">
+            <span><span class="legend-sq" style="background:#22c55e80"></span>Fluido</span>
+            <span><span class="legend-sq" style="background:#f59e0b80"></span>Moderado</span>
+            <span><span class="legend-sq" style="background:#ef444480"></span>Crítico</span>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-title"><i class="fas fa-terminal"></i> Log de respuesta del sistema</div>
+          <div class="log-box" id="event-log"></div>
+          <div style="margin-top:1rem">
+            <div class="panel-title"><i class="fas fa-road"></i> Rutas alternativas activadas</div>
+            <div id="alt-routes" style="margin-top:0.5rem;font-size:13px;color:var(--text-muted)">—</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- REROUTE -->
+    <section class="section" id="sec-reroute">
+      <div class="section-header">
+        <h1>Rerouteo dinámico</h1>
+        <div class="header-actions">
+          <select id="reroute-algo" class="select-input">
+            <option value="dijkstra">Dijkstra</option>
+            <option value="astar">A* (A-Star)</option>
+          </select>
+          <button class="btn-primary" onclick="startReroute()"><i class="fas fa-play"></i> Simular congestión</button>
+          <button class="btn-outline" onclick="resetReroute()"><i class="fas fa-redo"></i> Resetear</button>
+        </div>
+      </div>
+      <div class="metrics-grid">
+        <div class="metric-card"><div class="mc-label">Algoritmo</div><div class="mc-val" id="rr-algo">Dijkstra</div></div>
+        <div class="metric-card"><div class="mc-label">Nodos evaluados</div><div class="mc-val" id="rr-nodes">—</div></div>
+        <div class="metric-card"><div class="mc-label">Ruta alternativa</div><div class="mc-val green" id="rr-route">—</div></div>
+        <div class="metric-card"><div class="mc-label">Tiempo ahorrado</div><div class="mc-val green" id="rr-save">—</div></div>
+        <div class="metric-card"><div class="mc-label">Carga redistribuida</div><div class="mc-val" id="rr-load">—</div></div>
+        <div class="metric-card"><div class="mc-label">Estado</div><div class="mc-val amber" id="rr-status">Listo</div></div>
+      </div>
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-title"><i class="fas fa-project-diagram"></i> Red de intersecciones</div>
+          <canvas id="reroute-canvas" style="width:100%;border-radius:8px;border:1px solid var(--border);margin-top:0.5rem"></canvas>
+          <div style="margin-top:0.75rem;display:flex;gap:16px;font-size:11px;color:var(--text-muted)">
+            <span><span class="legend-sq" style="background:#60a5fa"></span>Origen / Destino</span>
+            <span><span class="legend-sq" style="background:#f59e0b"></span>Ruta original</span>
+            <span><span class="legend-sq" style="background:#ef4444"></span>Nodo congestionado</span>
+            <span><span class="legend-sq" style="background:#22c55e"></span>Ruta alternativa</span>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-title"><i class="fas fa-list-ol"></i> Pasos del algoritmo</div>
+          <div class="log-box" id="reroute-log"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONFIG -->
+    <section class="section" id="sec-config">
+      <div class="section-header">
+        <h1>Configuración del sistema</h1>
+        <div class="header-actions">
+          <button class="btn-primary" onclick="saveConfig()"><i class="fas fa-save"></i> Guardar cambios</button>
+          <button class="btn-outline" onclick="loadConfig()"><i class="fas fa-undo"></i> Recargar</button>
+        </div>
+      </div>
+      <div class="config-notice">
+        <i class="fas fa-info-circle"></i>
+        Los cambios se aplican en tiempo real al servidor y se persisten en <code>src/config/params.json</code>.
+      </div>
+      <div id="config-sections"></div>
+    </section>
+
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
