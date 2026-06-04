@@ -52,6 +52,20 @@ function connectWS() {
       case 'bi_tick':
         handleBI(msg.data);
         break;
+      case 'sensor_update':
+        if (typeof handleSensorUpdate === 'function') {
+          handleSensorUpdate(msg.data.updates, msg.data.propagaciones);
+        }
+        break;
+      case 'traffic_update':
+        handleTrafficUpdate(msg.data, msg.fallback);
+        break;
+      case 'data_status':
+        updateDataStatusBanner(msg.data);
+        break;
+      case 'incidentes_update':
+        if (typeof handleIncidentes === 'function') handleIncidentes(msg.data);
+        break;
       case 'config_updated':
         cfg = msg.config;
         showToast('Configuración guardada y aplicada');
@@ -84,6 +98,7 @@ function showSection(id, btn) {
   document.getElementById('sec-' + id).classList.add('active');
   if (btn) btn.classList.add('active');
   if (id === 'reroute' && rrNodes.length === 0) buildGrid();
+  if (id === 'map' && !leafletMap) initMap();
 }
 
 // =====================================================================
@@ -110,15 +125,17 @@ function handleIoT(d) {
   setText('m-alerts', d.alerts);
   if (d.status === 'ERR') { errCount++; setText('m-errs', errCount); }
   updateCongestionBadge(d.zones);
-  const upSecs = Math.round((Date.now() - uptimeStart) / 1000);
   const pct = Math.max(99, 100 - errCount * 0.1).toFixed(1);
   setText('m-uptime', pct + '%');
 
   const log = document.getElementById('iot-log');
   const tag = d.status === 'ERR' ? 'err' : d.status === 'WARN' ? 'warn' : 'ok';
-  addLogLine(log, `[${d.sensor}] ${d.street} — ${d.count} veh/min @ ${d.speed}km/h`, tag);
+  const sensorLabel = d.sensorId ? `${d.sensorId} · ${d.sensor}` : d.sensor;
+  addLogLine(log, `[${sensorLabel}] ${d.street} — ${d.count} veh/min @ ${d.speed}km/h`, tag);
 
   renderZones(d.zones);
+
+  // sensor_update WS events (no iot_tick) manejan el mapa desde map.js
 }
 
 function renderZones(zones) {
@@ -239,6 +256,12 @@ function updateBIChart(hist, today) {
         }
       }
     });
+    // Intentar reemplazar histórico con datos reales AUSA
+    fetch('/api/historico/global').then(r => r.json()).then(d => {
+      const realHist = Array.from({ length: 24 }, (_, i) => d.hora[i] || 0);
+      biChart.data.datasets[1].data = realHist;
+      biChart.update('none');
+    }).catch(() => {});
   } else {
     biChart.data.datasets[0].data = today;
     biChart.update('none');
@@ -841,4 +864,40 @@ function showToast(msg) {
   t.textContent = '✓ ' + msg;
   document.body.appendChild(t);
   setTimeout(() => t.remove(), 3000);
+}
+
+// Lógica del mapa en public/map.js
+
+// =====================================================================
+// DATOS EXTERNOS — handlers WS
+// =====================================================================
+function handleTrafficUpdate(points, isFallback) {
+  updateDataStatusBanner({ tomtom: !isFallback });
+  if (typeof updateTomTomMarkers === 'function') updateTomTomMarkers(points);
+  if (!points || !points.length) return;
+  const avgJam = points.reduce((s, p) => s + (p.jamFactor || 0), 0) / points.length;
+  const el = document.getElementById('bi-jam-avg');
+  if (el) el.textContent = avgJam.toFixed(1) + '/10';
+}
+
+function updateDataStatusBanner(status) {
+  let banner = document.getElementById('data-status-banner');
+  if (!banner) {
+    banner = document.createElement('div');
+    banner.id = 'data-status-banner';
+    banner.style.cssText = 'position:fixed;bottom:60px;right:20px;padding:6px 14px;' +
+      'border-radius:8px;font-size:11px;font-family:var(--font-mono);z-index:9999;transition:all .3s';
+    document.body.appendChild(banner);
+  }
+  if (status.ausa && status.tomtom && status.gcba) {
+    banner.style.cssText += ';background:rgba(34,197,94,.15);border:1px solid rgba(34,197,94,.4);color:#22c55e';
+    banner.textContent = '✓ Datos reales — TomTom + AUSA + GCBA';
+  } else if (status.tomtom || status.ausa) {
+    banner.style.cssText += ';background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.4);color:#f59e0b';
+    banner.textContent = '◑ ' + (status.tomtom ? 'TomTom activo' : 'AUSA activo') +
+      ' | ' + (status.gcba ? 'GCBA activo' : 'Incidentes: N/D');
+  } else {
+    banner.style.cssText += ';background:rgba(107,114,128,.15);border:1px solid rgba(107,114,128,.4);color:#9ca3af';
+    banner.textContent = '○ Modo simulación — calibrado con AUSA 2025';
+  }
 }

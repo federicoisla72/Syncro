@@ -1,0 +1,14 @@
+[
+  { "id": "R-001", "nombre": "9 de Julio & Corrientes",       "lat": -34.6040, "lng": -58.3814, "zona": "Obelisco"   },
+  { "id": "R-002", "nombre": "Autopista 25 de Mayo km3",       "lat": -34.6197, "lng": -58.4097, "zona": "Autopista"  },
+  { "id": "R-003", "nombre": "Av. Rivadavia & Pueyrredón",     "lat": -34.6094, "lng": -58.4089, "zona": "Almagro"    },
+  { "id": "R-004", "nombre": "Autopista Perito Moreno km5",    "lat": -34.6387, "lng": -58.4523, "zona": "Autopista"  },
+  { "id": "R-005", "nombre": "Av. Libertador & Salgüero",      "lat": -34.5762, "lng": -58.4087, "zona": "Palermo"    },
+  { "id": "R-006", "nombre": "Av. Corrientes & Callao",        "lat": -34.6049, "lng": -58.3929, "zona": "Once"       },
+  { "id": "R-007", "nombre": "Autopista Illia km2",            "lat": -34.5953, "lng": -58.3712, "zona": "Autopista"  },
+  { "id": "R-008", "nombre": "Av. Santa Fe & Pueyrredón",      "lat": -34.5952, "lng": -58.4018, "zona": "Recoleta"   },
+  { "id": "R-009", "nombre": "Av. San Juan & Boedo",           "lat": -34.6219, "lng": -58.4142, "zona": "Boedo"      },
+  { "id": "R-010", "nombre": "Av. Cabildo & Juramento",        "lat": -34.5654, "lng": -58.4559, "zona": "Belgrano"   },
+  { "id": "R-011", "nombre": "Autopista RPN km1",              "lat": -34.6601, "lng": -58.4478, "zona": "Autopista"  },
+  { "id": "R-012", "nombre": "Av. Independencia & Defensa",    "lat": -34.6178, "lng": -58.3708, "zona": "San Telmo"  }
+]
