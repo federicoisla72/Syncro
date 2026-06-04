@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -42,6 +43,9 @@
       </button>
       <button class="nav-item nav-highlight" data-section="reroute" onclick="showSection('reroute',this)">
         <i class="fas fa-route"></i><span>Rerouteo dinámico</span>
+      </button>
+      <button class="nav-item" data-section="map" onclick="showSection('map',this)">
+        <i class="fas fa-map-location-dot"></i><span>Mapa en vivo</span>
       </button>
       <div class="nav-divider"></div>
       <button class="nav-item" data-section="config" onclick="showSection('config',this)">
@@ -219,6 +223,58 @@
       </div>
     </section>
 
+    <!-- MAP -->
+    <section class="section" id="sec-map">
+      <div class="section-header">
+        <h1>Mapa de sensores — CABA</h1>
+        <div class="header-actions">
+          <div class="live-badge"><span class="live-dot"></span> En vivo</div>
+        </div>
+      </div>
+      <div class="map-layout">
+        <div id="map-container"></div>
+        <div class="map-sidebar-panel">
+          <div class="panel-title"><i class="fas fa-satellite-dish"></i> Estado sensores</div>
+          <div class="map-stat-row">
+            <span class="map-stat-label">Activos</span>
+            <span class="map-stat-val green" id="map-count-active">—</span>
+          </div>
+          <div class="map-stat-row">
+            <span class="map-stat-label">Degradados</span>
+            <span class="map-stat-val amber" id="map-count-degraded">—</span>
+          </div>
+          <div class="map-stat-row">
+            <span class="map-stat-label">Offline</span>
+            <span class="map-stat-val red" id="map-count-offline">—</span>
+          </div>
+          <div class="panel-title" style="margin-top:1.25rem">
+            <i class="fas fa-fire-alt"></i> Top 5 congestionados
+          </div>
+          <div id="map-top5"></div>
+          <div class="panel-title" style="margin-top:1.25rem">
+            <i class="fas fa-layer-group"></i> Capas
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
+            <button class="btn-outline map-layer-btn active" id="btn-heat"
+              onclick="toggleMapLayer('heat')" style="font-size:12px;padding:6px 10px">
+              <i class="fas fa-fire"></i> Heatmap
+            </button>
+            <button class="btn-outline map-layer-btn active" id="btn-sensors"
+              onclick="toggleMapLayer('sensors')" style="font-size:12px;padding:6px 10px">
+              <i class="fas fa-satellite-dish"></i> Sensores
+            </button>
+          </div>
+          <div class="panel-title" style="margin-top:1.25rem">
+            <i class="fas fa-clock"></i> Último update
+          </div>
+          <div id="map-last-update"
+            style="font-size:11px;color:var(--text-dim);font-family:var(--font-mono);margin-top:4px">
+            —
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- CONFIG -->
     <section class="section" id="sec-config">
       <div class="section-header">
@@ -238,6 +294,9 @@
   </main>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/leaflet.heat/dist/leaflet-heat.js"></script>
   <script src="app.js"></script>
+  <script src="map.js"></script>
 </body>
 </html>

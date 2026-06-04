@@ -7,23 +7,30 @@
   },
 
   "iot": {
-    "totalSensors": 142,
+    "totalSensors": 55,
     "sensorTypes": ["Lazo magnético", "Cámara PTZ", "Radar Doppler", "Sensor IR", "Loop piezo"],
     "streets": [
-      "Av. Corrientes", "Av. 9 de Julio", "Av. Rivadavia", "Av. Santa Fe",
-      "Calle Florida", "Av. Callao", "Av. de Mayo", "Av. del Libertador",
-      "Av. Independencia", "Av. Juan B. Justo"
+      "Plaza de Mayo — frente Casa Rosada",
+      "Av. 9 de Julio & Av. de Mayo",
+      "Av. 9 de Julio & Av. Corrientes — Obelisco",
+      "Autopista 25 de Mayo — Bajada Lima & Independencia",
+      "Av. de Mayo & Lima",
+      "Hipólito Yrigoyen & Defensa",
+      "Av. 9 de Julio & Av. Independencia",
+      "Defensa & Av. Independencia — Mercado San Telmo",
+      "Salta & Av. Independencia — rampa autopista",
+      "Paseo Colón & Av. de Mayo"
     ],
     "zones": [
-      { "name": "Palermo",     "baseLoad": 68 },
-      { "name": "San Telmo",   "baseLoad": 42 },
-      { "name": "La Boca",     "baseLoad": 55 },
-      { "name": "Microcentro", "baseLoad": 82 },
-      { "name": "Recoleta",    "baseLoad": 47 },
-      { "name": "Belgrano",    "baseLoad": 61 },
-      { "name": "Once",        "baseLoad": 75 },
-      { "name": "Palermo Soho","baseLoad": 59 },
-      { "name": "Barracas",    "baseLoad": 38 }
+      { "name": "9 de Julio Centro",    "baseLoad": 91 },
+      { "name": "9 de Julio Sur",       "baseLoad": 79 },
+      { "name": "Autopista 25 de Mayo", "baseLoad": 81 },
+      { "name": "Av. de Mayo",          "baseLoad": 76 },
+      { "name": "Monserrat",            "baseLoad": 73 },
+      { "name": "Microcentro",          "baseLoad": 65 },
+      { "name": "San Telmo",            "baseLoad": 50 },
+      { "name": "Congreso",             "baseLoad": 67 },
+      { "name": "Paseo Colón",          "baseLoad": 55 }
     ],
     "vehiclesPerMinBase": 1800,
     "vehiclesPerMinVariance": 400,
