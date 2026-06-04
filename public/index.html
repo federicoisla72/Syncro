@@ -43,12 +43,20 @@
       <button class="nav-item nav-highlight" data-section="reroute" onclick="showSection('reroute',this)">
         <i class="fas fa-route"></i><span>Rerouteo dinámico</span>
       </button>
+      <button class="nav-item" data-section="usecases" onclick="showSection('usecases',this)">
+        <i class="fas fa-play-circle"></i><span>Casos de uso</span>
+      </button>
       <div class="nav-divider"></div>
       <button class="nav-item" data-section="config" onclick="showSection('config',this)">
         <i class="fas fa-sliders"></i><span>Configuración</span>
       </button>
     </nav>
 
+    <div class="cong-badge-wrap">
+      <span class="cong-dot" id="cong-dot"></span>
+      <span class="cong-label-text">Red:</span>
+      <span class="cong-level" id="cong-level">—</span>
+    </div>
     <div class="sidebar-footer">
       <div class="footer-info">Grupo 5 · UADE · Tendencias Tecnológicas</div>
       <div class="footer-clock" id="clock"></div>
@@ -189,7 +197,7 @@
             <option value="dijkstra">Dijkstra</option>
             <option value="astar">A* (A-Star)</option>
           </select>
-          <button class="btn-primary" onclick="startReroute()"><i class="fas fa-play"></i> Simular congestión</button>
+          <button class="btn-primary" id="reroute-start-btn" onclick="startReroute()"><i class="fas fa-play"></i> Simular congestión</button>
           <button class="btn-outline" onclick="resetReroute()"><i class="fas fa-redo"></i> Resetear</button>
         </div>
       </div>
@@ -216,6 +224,19 @@
           <div class="panel-title"><i class="fas fa-list-ol"></i> Pasos del algoritmo</div>
           <div class="log-box" id="reroute-log"></div>
         </div>
+      </div>
+    </section>
+
+    <!-- USE CASES -->
+    <section class="section" id="sec-usecases">
+      <div class="section-header">
+        <h1>Casos de uso</h1>
+        <div style="font-size:12px;color:var(--text-muted);font-family:var(--font-mono)">Demos guiadas — el sistema navega y actúa automáticamente</div>
+      </div>
+      <div class="usecases-grid" id="usecases-grid"></div>
+      <div class="uc-progress" id="uc-progress" style="display:none">
+        <div class="uc-progress-title"><i class="fas fa-terminal"></i> <span id="uc-progress-title">—</span></div>
+        <div class="log-box" id="uc-log"></div>
       </div>
     </section>
 

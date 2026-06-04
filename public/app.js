@@ -9,6 +9,9 @@ let rrRunning = false;
 let rrNodes = [], rrEdges = [], rrCongested = null, rrPath = [], rrAlt = [];
 let errCount = 0;
 let uptimeStart = Date.now();
+let prevZoneLoads = {};
+let currentEventId = 'normal';
+let heatmapInterval = null;
 
 // =====================================================================
 // INIT
@@ -92,6 +95,7 @@ function onConfigLoaded() {
   renderAIPipeline();
   renderAIDataset();
   renderConfigEditor();
+  renderUseCases();
   buildGrid();
   triggerEvent('normal');
 }
@@ -105,6 +109,7 @@ function handleIoT(d) {
   setText('m-lat', d.lat + 'ms');
   setText('m-alerts', d.alerts);
   if (d.status === 'ERR') { errCount++; setText('m-errs', errCount); }
+  updateCongestionBadge(d.zones);
   const upSecs = Math.round((Date.now() - uptimeStart) / 1000);
   const pct = Math.max(99, 100 - errCount * 0.1).toFixed(1);
   setText('m-uptime', pct + '%');
@@ -119,9 +124,18 @@ function handleIoT(d) {
 function renderZones(zones) {
   const cont = document.getElementById('zone-rows');
   cont.innerHTML = zones.map(z => {
+    const prev = prevZoneLoads[z.name];
+    let arrow = '';
+    if (prev !== undefined) {
+      arrow = z.load > prev + 1 ? '<span class="trend-up">↑</span>' :
+              z.load < prev - 1 ? '<span class="trend-down">↓</span>' :
+                                  '<span class="trend-flat">→</span>';
+    }
+    prevZoneLoads[z.name] = z.load;
     const col = z.load > 70 ? 'var(--red)' : z.load > 50 ? 'var(--amber)' : 'var(--green)';
     return `<div class="zone-row">
       <span class="zone-name">${z.name}</span>
+      <span class="zone-trend">${arrow}</span>
       <div class="zone-bar"><div class="zone-fill" style="width:${z.load}%;background:${col}"></div></div>
       <span class="zone-pct" style="color:${col}">${z.load}%</span>
     </div>`;
@@ -248,6 +262,8 @@ function renderEventButtons() {
 function triggerEvent(evId) {
   const ev = cfg.events[evId];
   if (!ev) return;
+  currentEventId = evId;
+  if (heatmapInterval) { clearInterval(heatmapInterval); heatmapInterval = null; }
 
   document.querySelectorAll('.event-btn').forEach(b => b.classList.remove('active-event','active-normal'));
   const activeBtn = document.getElementById('evbtn-' + evId);
@@ -268,6 +284,9 @@ function triggerEvent(evId) {
   renderAltRoutes(ev.alternativeRoutes);
 
   document.getElementById('event-badge').style.display = evId !== 'normal' ? 'flex' : 'none';
+  if (evId !== 'normal') {
+    heatmapInterval = setInterval(() => drawEventMap(cfg.events[currentEventId]), 3000);
+  }
 }
 
 const EVENT_LOGS = {
@@ -308,12 +327,11 @@ function drawEventMap(ev) {
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       let base = 0.15 + Math.random() * 0.3;
-      const evId = Object.keys(cfg.events).find(k => cfg.events[k] === ev);
-      if (evId === 'boca'   && r > 4 && c > 5) base = 0.75 + Math.random() * 0.25;
-      if (evId === 'flood'  && r > 4)           base = 0.65 + Math.random() * 0.35;
-      if (evId === 'marcha' && c > 3 && c < 6)  base = 0.80 + Math.random() * 0.20;
-      if (evId === 'pico'   && (r === 3||r === 4)) base = 0.65 + Math.random() * 0.30;
-      if (evId === 'normal')                     base = 0.10 + Math.random() * 0.30;
+      if (currentEventId === 'boca'   && r > 4 && c > 5) base = 0.75 + Math.random() * 0.25;
+      if (currentEventId === 'flood'  && r > 4)           base = 0.65 + Math.random() * 0.35;
+      if (currentEventId === 'marcha' && c > 3 && c < 6)  base = 0.80 + Math.random() * 0.20;
+      if (currentEventId === 'pico'   && (r === 3||r === 4)) base = 0.65 + Math.random() * 0.30;
+      if (currentEventId === 'normal')                     base = 0.10 + Math.random() * 0.30;
       const load = Math.min(1, base * (mult / 1.5));
       const color = load > 0.65 ? `rgba(239,68,68,${load * 0.85})` :
                     load > 0.40 ? `rgba(245,158,11,${load * 0.85})` :
@@ -350,7 +368,9 @@ function buildGrid() {
     if (n.c < C - 1) rrEdges.push({ a: n.id, b: n.id + 1, w: 1 + Math.random() });
     if (n.r < R - 1) rrEdges.push({ a: n.id, b: n.id + C, w: 1 + Math.random() });
   });
-  rrPath = []; rrCongested = null; rrAlt = [];
+  rrPath = []; rrCongested = null; rrAlt = []; rrRunning = false;
+  const startBtn = document.getElementById('reroute-start-btn');
+  if (startBtn) startBtn.disabled = false;
   drawReroute();
 }
 
@@ -446,7 +466,8 @@ function astar(blocked) {
 function startReroute() {
   if (rrRunning) return;
   rrRunning = true;
-  document.querySelector('.btn-primary').disabled = true;
+  const startBtn = document.getElementById('reroute-start-btn');
+  if (startBtn) startBtn.disabled = true;
 
   const algo = document.getElementById('reroute-algo').value;
   const mid = Math.floor(rrNodes.length / 2) + Math.floor(Math.random() * 4);
@@ -478,7 +499,7 @@ function startReroute() {
     },
     () => { addLogLine(log, `Semáforos ruta alt.: ciclo verde extendido +${cfg.rerouting?.greenWaveExtensionSec || 15}s`, 'ok'); },
     () => { addLogLine(log, `App ciudadanos: push enviado — desvío activo`, 'ok'); },
-    () => { addLogLine(log, `Nodo ${mid}: carga 98% → 41% — redistribución completada`, 'ok'); rrRunning = false; document.querySelector('.btn-primary').disabled = false; },
+    () => { addLogLine(log, `Nodo ${mid}: carga 98% → 41% — redistribución completada`, 'ok'); rrRunning = false; const sb = document.getElementById('reroute-start-btn'); if (sb) sb.disabled = false; },
   ];
 
   let i = 0;
@@ -490,7 +511,8 @@ function startReroute() {
 function resetReroute() {
   rrRunning = false;
   rrPath = []; rrCongested = null; rrAlt = [];
-  document.querySelector('.btn-primary').disabled = false;
+  const startBtn = document.getElementById('reroute-start-btn');
+  if (startBtn) startBtn.disabled = false;
   ['rr-nodes','rr-route','rr-save','rr-load'].forEach(id => setText(id, '—'));
   setText('rr-status', 'Listo');
   document.getElementById('rr-status').className = 'mc-val amber';
@@ -653,6 +675,164 @@ function startClock() {
   };
   update();
   setInterval(update, 1000);
+}
+
+// =====================================================================
+// CONGESTION BADGE (Feature E)
+// =====================================================================
+function updateCongestionBadge(zones) {
+  const avg = zones.reduce((s, z) => s + z.load, 0) / zones.length;
+  const cls = avg > 70 ? 'crit' : avg > 50 ? 'mod' : 'fluid';
+  const label = avg > 70 ? 'CRÍTICO' : avg > 50 ? 'MODERADO' : 'FLUIDO';
+  const dot = document.getElementById('cong-dot');
+  const lvl = document.getElementById('cong-level');
+  if (!dot || !lvl) return;
+  dot.className = 'cong-dot ' + cls;
+  lvl.className = 'cong-level ' + cls;
+  lvl.textContent = label;
+}
+
+// =====================================================================
+// USE CASES
+// =====================================================================
+function navTo(sectionId) {
+  const btn = document.querySelector(`[data-section="${sectionId}"]`);
+  showSection(sectionId, btn);
+}
+
+const USE_CASES = [
+  {
+    id: 'cu1',
+    title: 'Partido Boca — evacuación masiva',
+    icon: 'fa-futbol', color: 'red',
+    desc: 'Evento masivo detectado en La Bombonera (57.000 espectadores). El sistema activa protocolo de estadio, redibuja el heatmap de La Boca/Barracas y ejecuta rerouteo automático vía Dijkstra.',
+    steps: [
+      { delay: 0,    tag: 'info', log: 'Navegando a Eventos críticos...', action: () => navTo('events') },
+      { delay: 700,  tag: 'err',  log: 'ALERTA: Evento masivo — Estadio La Bombonera. Radio 2km crítico.', action: () => triggerEvent('boca') },
+      { delay: 2500, tag: 'info', log: 'Activando rerouteo automático — algoritmo: Dijkstra.', action: () => { navTo('reroute'); document.getElementById('reroute-algo').value = 'dijkstra'; document.getElementById('rr-algo').textContent = 'Dijkstra'; buildGrid(); } },
+      { delay: 1200, tag: 'ok',   log: 'Simulando congestión en nodo crítico...', action: () => startReroute() },
+    ]
+  },
+  {
+    id: 'cu2',
+    title: 'Inundación zona sur — emergencia hídrica',
+    icon: 'fa-droplet', color: 'blue',
+    desc: 'Nivel Riachuelo supera umbral (+2.3m). Sistema cierra intersecciones en La Boca y Barracas, activa coordinación con Defensa Civil y reroutea el flujo vehicular.',
+    steps: [
+      { delay: 0,    tag: 'info', log: 'Sensor hidrológico: nivel Riachuelo +2.3m sobre umbral crítico.', action: () => navTo('events') },
+      { delay: 700,  tag: 'err',  log: 'ALERTA HIDROLÓGICA — protocolo INUNDACIÓN activado.', action: () => triggerEvent('flood') },
+      { delay: 2500, tag: 'info', log: 'Consultando análisis BI — correlación lluvia/congestión.', action: () => navTo('bi') },
+      { delay: 2000, tag: 'ok',   log: 'Causal: lluvia intensa → +31% tiempo de cola (lag 12min, r=0.78).', action: () => {} },
+      { delay: 2000, tag: 'info', log: 'Iniciando rerouteo masivo por IA...', action: () => { navTo('reroute'); buildGrid(); } },
+      { delay: 1000, tag: 'ok',   log: 'Congestión redistribuida. Corredores alternativos activos.', action: () => startReroute() },
+    ]
+  },
+  {
+    id: 'cu3',
+    title: 'Hora pico predecida por IA',
+    icon: 'fa-clock', color: 'amber',
+    desc: 'El modelo LSTM anticipa la hora pico del viernes con 87% de probabilidad. Se activa protocolo preventivo y green wave antes de que la congestión sea crítica.',
+    steps: [
+      { delay: 0,    tag: 'info', log: 'LSTM: predicción +22% congestión — viernes 18hs (prob. 87%).', action: () => navTo('bi') },
+      { delay: 1500, tag: 'ok',   log: 'Análisis predictivo: recomendación — protocolo PICO desde 16hs.', action: () => {} },
+      { delay: 2000, tag: 'info', log: 'Activando protocolo PICO HORARIO preventivo.', action: () => { navTo('events'); triggerEvent('pico'); } },
+      { delay: 2000, tag: 'ok',   log: 'Green wave: Av. del Libertador sentido Retiro activada.', action: () => { navTo('reroute'); document.getElementById('reroute-algo').value = 'astar'; document.getElementById('rr-algo').textContent = 'A*'; buildGrid(); } },
+      { delay: 1200, tag: 'ok',   log: 'A* calculando ruta óptima con heurística Manhattan...', action: () => startReroute() },
+    ]
+  },
+  {
+    id: 'cu4',
+    title: 'Dijkstra vs A* — benchmark comparativo',
+    icon: 'fa-code-compare', color: 'green',
+    desc: 'Ambos algoritmos corren sobre el mismo grafo de intersecciones con el mismo nodo bloqueado. Compara nodos evaluados y eficiencia para demostrar la ventaja de la heurística A*.',
+    steps: [
+      { delay: 0,    tag: 'info', log: 'Generando grafo de intersecciones...', action: () => { navTo('reroute'); buildGrid(); } },
+      { delay: 1000, tag: 'info', log: 'Ejecutando Dijkstra y A* sobre el mismo grafo...', action: () => {} },
+      { delay: 1500, tag: 'ok',   log: 'Comparación completada — ver resultados en sección Rerouteo.', action: () => runBenchmark() },
+    ]
+  },
+];
+
+function renderUseCases() {
+  const grid = document.getElementById('usecases-grid');
+  if (!grid) return;
+  grid.innerHTML = USE_CASES.map(uc => `
+    <div class="uc-card">
+      <div class="uc-card-header">
+        <div class="uc-icon ${uc.color}"><i class="fas ${uc.icon}"></i></div>
+        <div>
+          <div class="uc-card-title">${uc.title}</div>
+          <div class="uc-card-id">${uc.id.toUpperCase().replace('CU', 'CU-')}</div>
+        </div>
+      </div>
+      <div class="uc-desc">${uc.desc}</div>
+      <button class="btn-primary uc-run-btn" onclick="runUseCase('${uc.id}')">
+        <i class="fas fa-play"></i> Ejecutar demo
+      </button>
+    </div>
+  `).join('');
+}
+
+function runUseCase(ucId) {
+  const uc = USE_CASES.find(u => u.id === ucId);
+  if (!uc) return;
+
+  document.querySelectorAll('.uc-run-btn').forEach(b => b.disabled = true);
+
+  const prog = document.getElementById('uc-progress');
+  prog.style.display = 'block';
+  document.getElementById('uc-progress-title').textContent = uc.title;
+  const log = document.getElementById('uc-log');
+  log.innerHTML = '';
+
+  addLogLine(log, `Iniciando demo: ${uc.title}`, 'info');
+
+  let accumulated = 0;
+  uc.steps.forEach(step => {
+    accumulated += step.delay;
+    setTimeout(() => {
+      step.action();
+      if (step.log) addLogLine(log, step.log, step.tag || 'info');
+    }, accumulated);
+  });
+
+  setTimeout(() => {
+    document.querySelectorAll('.uc-run-btn').forEach(b => b.disabled = false);
+    addLogLine(log, 'Demo completada ✓', 'ok');
+  }, accumulated + 500);
+}
+
+function runBenchmark() {
+  if (rrNodes.length === 0) buildGrid();
+  const mid = Math.floor(rrNodes.length / 2) + 2;
+  rrCongested = mid;
+
+  const dDirect = dijkstra(null);
+  rrPath = dDirect.path;
+
+  const dBlocked = dijkstra(mid);
+  const aBlocked = astar(mid);
+  rrAlt = dBlocked.path;
+  drawReroute();
+
+  const log = document.getElementById('reroute-log');
+  log.innerHTML = '';
+  addLogLine(log, `Grafo: ${rrNodes.length} nodos · ${rrEdges.length} aristas`, 'info');
+  addLogLine(log, `Nodo congestionado bloqueado: ${mid}`, 'err');
+  addLogLine(log, `DIJKSTRA — evaluados: ${dBlocked.evaluated} nodos · ruta: ${dBlocked.path.length} saltos`, 'ok');
+  addLogLine(log, `A*       — evaluados: ${aBlocked.evaluated} nodos · ruta: ${aBlocked.path.length} saltos`, 'ai');
+  const saved = dBlocked.evaluated - aBlocked.evaluated;
+  const pct = dBlocked.evaluated > 0 ? Math.round(Math.abs(saved) / dBlocked.evaluated * 100) : 0;
+  const winner = saved > 0 ? `A* evaluó ${saved} nodos menos — ${pct}% más eficiente` : `Dijkstra evaluó ${-saved} nodos menos en este grafo`;
+  addLogLine(log, winner, 'ok');
+
+  setText('rr-algo', 'D vs A*');
+  setText('rr-nodes', `D:${dBlocked.evaluated} / A*:${aBlocked.evaluated}`);
+  setText('rr-route', `${dBlocked.path.length} saltos`);
+  setText('rr-status', 'Benchmark');
+  document.getElementById('rr-status').className = 'mc-val blue';
+  setText('rr-save', `${pct}% dif.`);
+  setText('rr-load', '—');
 }
 
 function showToast(msg) {
